@@ -149,6 +149,37 @@ privateMessagesRouter.post(
   }
 );
 
+privateMessagesRouter.get('/unread-count', async (req, res) => {
+  const me = req.user!.userId;
+  const row = await get<{ n: number }>(
+    'SELECT COUNT(*) as n FROM PrivateMessages WHERE to_user_id = ? AND is_read = 0',
+    [me]
+  );
+  return res.json({ count: row?.n ?? 0 });
+});
+
+privateMessagesRouter.get('/conversations/:otherUserId/unread-count', async (req, res) => {
+  const me = req.user!.userId;
+  const other = Number(req.params.otherUserId);
+  if (!other || other === me) return res.json({ count: 0 });
+  const row = await get<{ n: number }>(
+    'SELECT COUNT(*) as n FROM PrivateMessages WHERE to_user_id = ? AND from_user_id = ? AND is_read = 0',
+    [me, other]
+  );
+  return res.json({ count: row?.n ?? 0 });
+});
+
+privateMessagesRouter.post('/conversations/:otherUserId/read', async (req, res) => {
+  const me = req.user!.userId;
+  const other = Number(req.params.otherUserId);
+  if (!other || other === me) return res.status(400).json({ message: 'Invalid user.' });
+  await run(
+    'UPDATE PrivateMessages SET is_read = 1 WHERE to_user_id = ? AND from_user_id = ? AND is_read = 0',
+    [me, other]
+  );
+  return res.json({ ok: true });
+});
+
 privateMessagesRouter.get('/conversations', async (req, res) => {
   const me = req.user!.userId;
   const peers = await all<{ id: number; name: string; email: string }>(

@@ -1,11 +1,17 @@
 import React from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../state/AuthContext';
 import { ThemeSelect } from './ThemeSelect';
 import { LanguageSelect } from './LanguageSelect';
+import { useNotifications } from '../state/NotificationContext';
 
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
+  const { counts } = useNotifications();
+  const { pathname } = useLocation();
+
+  // Only show language selector on unit content pages
+  const showLanguage = /^\/courses\/[^/]+\/units\/\d+$/.test(pathname);
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-white to-slate-200 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-black dark:text-slate-100">
@@ -48,31 +54,23 @@ export const Layout: React.FC = () => {
                       : 'text-slate-700 hover:text-primary transition-colors dark:text-slate-200'
                   }
                 >
-                  Inbox
-                </NavLink>
-                <NavLink
-                  to="/peer-discussion"
-                  className={({ isActive }) =>
-                    isActive
-                      ? 'text-primary font-medium'
-                      : 'text-slate-700 hover:text-primary transition-colors dark:text-slate-200'
-                  }
-                >
-                  Peer Learning
-                </NavLink>
-                <NavLink
-                  to="/private-messages"
-                  className={({ isActive }) =>
-                    isActive
-                      ? 'text-primary font-medium'
-                      : 'text-slate-700 hover:text-primary transition-colors dark:text-slate-200'
-                  }
-                >
-                  Private Messages
+                  <span className="relative inline-flex items-center gap-1">
+                    {/* bell icon */}
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                      <path d="M13.73 21a2 2 0 01-3.46 0" />
+                    </svg>
+                    Inbox
+                    {counts.total > 0 && (
+                      <span className="absolute -right-3 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[0.6rem] font-bold text-white">
+                        {counts.total > 9 ? '9+' : counts.total}
+                      </span>
+                    )}
+                  </span>
                 </NavLink>
               </>
             )}
-            <LanguageSelect />
+            {showLanguage && <LanguageSelect />}
             <ThemeSelect />
             {user && (
               <button

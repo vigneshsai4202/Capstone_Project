@@ -31,8 +31,10 @@ export const PrivateMessagesPage: React.FC = () => {
   const [activeUserId, setActiveUserId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
+  const [fileUploading, setFileUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const outgoingStatusByUserId = useMemo(
     () => Object.fromEntries(outgoing.map((o) => [String(o.userId), o.status])),
@@ -101,14 +103,36 @@ export const PrivateMessagesPage: React.FC = () => {
     try {
       const res = await api.post<{ message: ChatMessage }>(
         `/private-messages/conversations/${activeUserId}/messages`,
-        {
-          content: input.trim()
-        }
+        { content: input.trim() }
       );
       setMessages((prev) => [...prev, res.data.message]);
       setInput('');
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Failed to send message.');
+    }
+  };
+
+  const sendFile = async (file: File) => {
+    if (!activeUserId) return;
+    setFileUploading(true);
+    setError(null);
+    try {
+      const dataBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve((reader.result as string).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const res = await api.post<{ message: ChatMessage }>(
+        `/private-messages/conversations/${activeUserId}/files`,
+        { fileName: file.name, mimeType: file.type || 'application/octet-stream', dataBase64 }
+      );
+      setMessages((prev) => [...prev, res.data.message]);
+    } catch (err: any) {
+      setError(err.response?.data?.message ?? 'Failed to upload file.');
+    } finally {
+      setFileUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -224,17 +248,37 @@ export const PrivateMessagesPage: React.FC = () => {
                               : 'bg-slate-200 text-slate-900 dark:bg-slate-800 dark:text-slate-100'
                           }`}
                         >
-                          {!m.isMe && <p className="text-[0.65rem] font-semibold">{m.userName}</p>}
-                          <p className="whitespace-pre-wrap">{m.content}</p>
+                          {!m.isMe && <p className="text-[0.65rem] font-semibold mb-0.5">{m.userName}</p>}
+                          {m.content && !m.content.startsWith('[File]') && (
+                            <p className="whitespace-pre-wrap">{m.content}</p>
+                          )}
                           {m.attachmentUrl && (
-                            <a
-                              href={m.attachmentUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="mt-1 block text-[0.7rem] underline"
-                            >
-                              {m.attachmentName ?? 'Open attachment'}
-                            </a>
+                            <div className="mt-1">
+                              {m.attachmentMime?.startsWith('image/') ? (
+                                <img
+                                  src={m.attachmentUrl}
+                                  alt={m.attachmentName ?? 'image'}
+                                  className="max-w-[200px] rounded-lg"
+                                />
+                              ) : (
+                                <a
+                                  href={m.attachmentUrl}
+                                  download={m.attachmentName ?? true}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[0.7rem] font-medium transition ${
+                                    m.isMe
+                                      ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
+                                      : 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100'
+                                  }`}
+                                >
+                                  <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                                  </svg>
+                                  <span className="max-w-[140px] truncate">{m.attachmentName ?? 'Download file'}</span>
+                                </a>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -249,7 +293,33 @@ export const PrivateMessagesPage: React.FC = () => {
                     placeholder="Write a private message..."
                     className="flex-1 rounded-2xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-primary dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                   />
-                  <button type="submit" className="btn-primary text-xs" disabled={!input.trim()}>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void sendFile(file);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    title="Attach file"
+                    disabled={fileUploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-600 transition hover:border-primary hover:text-primary disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+                  >
+                    {fileUploading ? (
+                      <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                      </svg>
+                    ) : (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66L9.41 17.41a2 2 0 01-2.83-2.83l8.49-8.48" />
+                      </svg>
+                    )}
+                  </button>
+                  <button type="submit" className="btn-primary text-xs" disabled={!input.trim() || fileUploading}>
                     Send
                   </button>
                 </form>

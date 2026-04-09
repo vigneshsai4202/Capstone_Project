@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 
 import { getMlUnitLocalized } from '../content/mlI18n';
 import { ResourcesPanel } from '../components/ResourcesPanel';
@@ -8,6 +8,14 @@ import { useLanguage } from '../state/LanguageContext';
 import { useApi } from '../api/client';
 import type { MlUnitContent } from '../content/machineLearning';
 import { translateBatch } from '../api/translate';
+
+type WrongQuestion = {
+  id: number;
+  questionText: string;
+  yourAnswer: string;
+  correctAnswer: string;
+  explanation: string;
+};
 
 const deepDive: Record<number, { title: string; notes: string[]; steps: string[]; cases: string[] }> = {
   1: {
@@ -100,11 +108,14 @@ export const UnitDetailedPage: React.FC = () => {
   const api = useApi();
   const { slug, unitNumber } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { language } = useLanguage();
   const idx = Number(unitNumber);
   const [base, setBase] = useState<MlUnitContent | undefined>();
   const [extra, setExtra] = useState<(typeof deepDive)[number] | undefined>();
   const [loading, setLoading] = useState(true);
+
+  const wrongQuestions: WrongQuestion[] = (location.state as { wrongQuestions?: WrongQuestion[] })?.wrongQuestions ?? [];
 
   const tx =
     language === 'hi'

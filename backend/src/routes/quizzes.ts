@@ -106,17 +106,29 @@ quizRouter.post(
     const dbQuestions = await all<{
       id: number;
       correct_option: string;
-    }>('SELECT id, correct_option FROM Questions WHERE quiz_id = ?', [quiz.id]);
+      question_text: string;
+      explanation: string | null;
+    }>('SELECT id, correct_option, question_text, explanation FROM Questions WHERE quiz_id = ?', [quiz.id]);
 
     if (dbQuestions.length < 1) {
       return res.status(500).json({ message: 'Quiz is misconfigured (no questions found).' });
     }
 
     let correctCount = 0;
+    const wrongQuestions: { id: number; questionText: string; yourAnswer: string; correctAnswer: string; explanation: string }[] = [];
+
     for (const q of dbQuestions) {
       const answer = answers.find((a) => a.questionId === q.id);
       if (answer && answer.selectedOption === q.correct_option) {
         correctCount += 1;
+      } else {
+        wrongQuestions.push({
+          id: q.id,
+          questionText: q.question_text,
+          yourAnswer: answer?.selectedOption ?? '(not answered)',
+          correctAnswer: q.correct_option,
+          explanation: q.explanation ?? 'Review the unit content for this topic.'
+        });
       }
     }
 

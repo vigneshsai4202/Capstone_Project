@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useApi } from '../api/client';
+import { useApi, useApiRef } from '../api/client';
 import { ProgressBar } from '../components/ProgressBar';
 import { useLanguage } from '../state/LanguageContext';
 import { translateBatch } from '../api/translate';
@@ -28,6 +28,7 @@ interface CourseResponse {
 
 export const CourseDetailPage: React.FC = () => {
   const api = useApi();
+  const apiRef = useApiRef();
   const { language } = useLanguage();
   const { slug } = useParams();
   const [data, setData] = useState<CourseResponse | null>(null);
@@ -88,14 +89,14 @@ export const CourseDetailPage: React.FC = () => {
       if (!slug) return;
       setLoading(true);
       try {
-        const res = await api.get<CourseResponse>(`/courses/${slug}`);
+        const res = await apiRef.current.get<CourseResponse>(`/courses/${slug}`);
         setData(res.data);
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [api, slug]);
+  }, [slug]);
 
   useEffect(() => {
     let alive = true;
@@ -112,7 +113,7 @@ export const CourseDetailPage: React.FC = () => {
       data.course.description ?? '',
       ...data.units.map((u) => u.title)
     ];
-    void translateBatch(api, language, parts).then((out) => {
+    void translateBatch(apiRef.current, language, parts).then((out) => {
       if (!alive) return;
       let i = 0;
       setViewData({
@@ -124,7 +125,7 @@ export const CourseDetailPage: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [api, data, language]);
+  }, [data, language]);
 
   if (loading) {
     return <p className="text-sm text-slate-600 dark:text-slate-400">{tx.loading}</p>;
@@ -166,7 +167,7 @@ export const CourseDetailPage: React.FC = () => {
                     : 'cursor-not-allowed bg-slate-50 opacity-70 dark:bg-slate-900/40'
                 }`}
               >
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-[0.7rem] text-slate-600 dark:text-slate-400">Module {u.unitNumber}</p>
                   <p className="text-[0.75rem] truncate text-slate-900 dark:text-slate-100">{u.title}</p>
                 </div>

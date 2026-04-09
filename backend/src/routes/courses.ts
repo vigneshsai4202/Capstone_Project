@@ -27,8 +27,14 @@ courseRouter.get('/', async (req, res) => {
 
   const result = [];
   for (const course of courses) {
+    const enrolledRow = await get<{ count: number }>(
+      'SELECT COUNT(*) as count FROM UserProgress WHERE user_id = ? AND course_id = ?',
+      [userId, course.id]
+    );
+    const enrolled = (enrolledRow?.count ?? 0) > 0;
+
     if (course.total_units === 0) {
-      result.push({ ...course, completionPercent: 0 });
+      result.push({ ...course, completionPercent: 0, enrolled });
       continue;
     }
 
@@ -44,7 +50,7 @@ courseRouter.get('/', async (req, res) => {
     const completionPercent =
       course.total_units > 0 ? Math.round((completedCount / course.total_units) * 100) : 0;
 
-    result.push({ ...course, completionPercent });
+    result.push({ ...course, completionPercent, enrolled });
   }
 
   return res.json(result);

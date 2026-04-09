@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApi } from '../api/client';
+import { formatChatTime } from '../utils/dateUtils';
 
 type ChatMessage = {
   id: number;
@@ -114,10 +115,7 @@ export const CourseChatPanel: React.FC<CourseChatPanelProps> = ({ courseSlug, co
                   )}
                   <p className="whitespace-pre-wrap">{m.content}</p>
                   <p className="mt-1 text-[0.6rem] opacity-70">
-                    {new Date(m.createdAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
+                    {formatChatTime(m.createdAt)}
                   </p>
                 </div>
               </div>

@@ -226,6 +226,7 @@ export async function initDb(): Promise<void> {
   const hasAttachmentName = privateMessageColumns.some((c) => c.name === 'attachment_name');
   const hasAttachmentPath = privateMessageColumns.some((c) => c.name === 'attachment_path');
   const hasAttachmentMime = privateMessageColumns.some((c) => c.name === 'attachment_mime');
+  const hasIsRead = privateMessageColumns.some((c) => c.name === 'is_read');
   if (!hasAttachmentName) {
     await run('ALTER TABLE PrivateMessages ADD COLUMN attachment_name TEXT');
   }
@@ -234,6 +235,9 @@ export async function initDb(): Promise<void> {
   }
   if (!hasAttachmentMime) {
     await run('ALTER TABLE PrivateMessages ADD COLUMN attachment_mime TEXT');
+  }
+  if (!hasIsRead) {
+    await run('ALTER TABLE PrivateMessages ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0');
   }
 }
 

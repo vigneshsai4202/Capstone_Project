@@ -6,6 +6,7 @@ import { App } from './App';
 import { AuthProvider } from './state/AuthContext';
 import { ThemeProvider } from './state/ThemeContext';
 import { LanguageProvider } from './state/LanguageContext';
+import { NotificationProvider } from './state/NotificationContext';
 import './styles.css';
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
@@ -14,7 +15,9 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       <ThemeProvider>
         <LanguageProvider>
           <AuthProvider>
-            <App />
+            <NotificationProvider>
+              <App />
+            </NotificationProvider>
           </AuthProvider>
         </LanguageProvider>
       </ThemeProvider>

@@ -13,9 +13,7 @@ import { AdminLayout } from './components/AdminLayout';
 import { AdminRoute } from './components/AdminRoute';
 import { CertificatePage } from './pages/CertificatePage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { StudentInboxPage } from './pages/StudentInboxPage';
-import { PeerDiscussionPage } from './pages/PeerDiscussionPage';
-import { PrivateMessagesPage } from './pages/PrivateMessagesPage';
+import { InboxPage } from './pages/InboxPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 export function App() {
@@ -49,9 +47,9 @@ export function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="certificate" element={<CertificatePage />} />
-        <Route path="inbox" element={<StudentInboxPage />} />
-        <Route path="private-messages" element={<PrivateMessagesPage />} />
-        <Route path="peer-discussion" element={<PeerDiscussionPage />} />
+        <Route path="inbox" element={<InboxPage />} />
+        <Route path="private-messages" element={<Navigate to="/inbox" replace />} />
+        <Route path="peer-discussion" element={<Navigate to="/inbox" replace />} />
         <Route path="courses" element={<CoursesPage />} />
         <Route path="courses/:slug" element={<CourseDetailPage />} />
         <Route path="courses/:slug/units/:unitNumber" element={<UnitPage />} />

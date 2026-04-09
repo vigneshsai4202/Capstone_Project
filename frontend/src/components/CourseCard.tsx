@@ -10,6 +10,7 @@ interface Props {
   totalUnits: number;
   completionPercent: number;
   isImplemented: boolean;
+  enrolled?: boolean;
 }
 
 export const CourseCard: React.FC<Props> = ({
@@ -18,7 +19,8 @@ export const CourseCard: React.FC<Props> = ({
   description,
   totalUnits,
   completionPercent,
-  isImplemented
+  isImplemented,
+  enrolled = false
 }) => {
   const difficulty = isImplemented ? 'Intermediate' : 'Coming soon';
 
@@ -71,7 +73,7 @@ export const CourseCard: React.FC<Props> = ({
       <div className="mt-4 flex justify-end">
         {isImplemented ? (
           <Link to={`/courses/${slug}`} className="btn-primary">
-            Go to course
+            {enrolled ? (completionPercent > 0 ? 'Resume' : 'Continue') : 'Enroll'}
           </Link>
         ) : (
           <button disabled className="btn-outline cursor-not-allowed opacity-60">

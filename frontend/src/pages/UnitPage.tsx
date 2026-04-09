@@ -5,7 +5,7 @@ import { getMlUnitLocalized } from '../content/mlI18n';
 import { ResourcesPanel } from '../components/ResourcesPanel';
 import { WikiSummaryCard } from '../components/WikiSummaryCard';
 import { useLanguage } from '../state/LanguageContext';
-import { useApi } from '../api/client';
+import { useApi, useApiRef } from '../api/client';
 import type { MlUnitContent } from '../content/machineLearning';
 
 type AiSection = { heading: string; body: string; bullets?: string[] };
@@ -76,6 +76,7 @@ const UI_TEXT = {
 
 export const UnitPage: React.FC = () => {
   const api = useApi();
+  const apiRef = useApiRef();
   const { slug, unitNumber } = useParams();
   const navigate = useNavigate();
   const { language } = useLanguage();
@@ -91,7 +92,8 @@ export const UnitPage: React.FC = () => {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    void getMlUnitLocalized(unitIndex, language, api)
+    setContent(undefined);
+    void getMlUnitLocalized(unitIndex, language, apiRef.current)
       .then((unit) => {
         if (alive) setContent(unit);
       })
@@ -101,7 +103,7 @@ export const UnitPage: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [api, language, unitIndex]);
+  }, [language, unitIndex]);
 
   useEffect(() => {
     setUseAi(false);

@@ -9,6 +9,7 @@ interface CourseDto {
   description: string | null;
   total_units: number;
   completionPercent: number;
+  enrolled: boolean;
 }
 
 export const CoursesPage: React.FC = () => {
@@ -91,6 +92,7 @@ export const CoursesPage: React.FC = () => {
                   totalUnits={c.total_units}
                   completionPercent={c.completionPercent}
                   isImplemented={isImplemented(c.slug)}
+                  enrolled={c.enrolled}
                 />
               ))}
             </div>

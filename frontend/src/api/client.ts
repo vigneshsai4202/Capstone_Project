@@ -1,4 +1,5 @@
 import axios from 'axios';
+import React from 'react';
 import { useAuth } from '../state/AuthContext';
 
 export const api = axios.create({
@@ -27,5 +28,14 @@ export function attachAuthInterceptor(getToken: () => string | null) {
 export function useApi() {
   const { token } = useAuth();
   attachAuthInterceptor(() => token);
+  // Return the stable singleton — never changes reference between renders
   return api;
+}
+
+/** Stable ref version — safe to put in useEffect dependency arrays */
+export function useApiRef() {
+  const { token } = useAuth();
+  attachAuthInterceptor(() => token);
+  const ref = React.useRef(api);
+  return ref;
 }
